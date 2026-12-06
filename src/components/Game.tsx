@@ -24,7 +24,6 @@ import { useTranslation } from "react-i18next";
 import { SettingsData } from "../hooks/useSettings";
 import { useMode } from "../hooks/useMode";
 import { useCountry } from "../hooks/useCountry";
-import axios from "axios";
 import useConsentFromSearchParams from "../hooks/useConsentSearchParam";
 import { useOECSession, type OECSession } from "../hooks/useOECSession";
 import type { Guess } from "../domain/guess";
@@ -93,8 +92,14 @@ export function Game({ settingsData, updateSettings }: GameProps) {
   // Get IP data at the very begining
   useEffect(() => {
     const getIpData = async () => {
-      const res = await axios.get("https://geolocation-db.com/json/");
-      setIpData(res.data);
+      try {
+        const res = await fetch("https://geolocation-db.com/json/");
+        if (res.ok) {
+          setIpData(await res.json());
+        }
+      } catch {
+        // Often blocked by privacy tools; the score is saved without it.
+      }
     };
     if (consent) {
       getIpData();

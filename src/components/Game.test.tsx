@@ -41,6 +41,7 @@ beforeEach(() => {
 
 afterEach(() => {
   Settings.now = () => Date.now();
+  delete (window as { fetch?: unknown }).fetch;
 });
 
 function setToday(iso: string) {
@@ -169,6 +170,35 @@ describe("Game", () => {
         "You already guessed that country!"
       );
       expect(savedGuesses()).toEqual(["france"]);
+    });
+
+    it("saves the score when the location lookup is blocked", async () => {
+      // No ?consent= means consent, so the game looks up the location.
+      window.history.replaceState({}, "", "/");
+      const score = "https://oec.world/api/games/score";
+      const fetchMock = jest.fn((url: string) =>
+        url === score
+          ? Promise.resolve({ ok: true, json: () => Promise.resolve({}) })
+          : Promise.reject(new TypeError("Failed to fetch"))
+      );
+      // jsdom has no fetch of its own.
+      window.fetch = fetchMock as unknown as typeof fetch;
+      const input = await startGame();
+
+      userEvent.type(input, "Japan");
+      userEvent.click(guessButton());
+
+      await waitFor(() =>
+        expect(fetchMock).toHaveBeenCalledWith(score, expect.anything())
+      );
+      expect(fetchMock).toHaveBeenCalledWith(
+        "https://geolocation-db.com/json/"
+      );
+      const call = fetchMock.mock.calls.find(([url]) => url === score);
+      const init = (call as unknown as [string, RequestInit])[1];
+      const body = JSON.parse(init.body as string);
+      expect(body.won).toBe(true);
+      expect(body.meta.user).toBeNull();
     });
 
     it("still turns down text that is not a country", async () => {
