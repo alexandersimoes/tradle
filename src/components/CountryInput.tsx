@@ -11,11 +11,19 @@ import type { Guess } from "../domain/guess";
 interface CountryInputProps {
   setCountryValue: Dispatch<SetStateAction<string>>;
   countryValue: string;
-  setCurrentGuess: (guess: string) => void;
   theme: "light" | "dark";
   isAprilFools: boolean;
   placeholder?: string;
   guesses: Guess[];
+}
+
+// Lower case without accents, so "Côte" and "cote" find the same country.
+function foldForSearch(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .trim();
 }
 
 interface ItemProps {
@@ -53,7 +61,6 @@ AutoCompleteItemAprilFools.displayName = "Autocomplete Item April Fools";
 export function CountryInput({
   countryValue,
   setCountryValue,
-  setCurrentGuess,
   theme,
   isAprilFools = false,
   placeholder = "Pick a location",
@@ -83,6 +90,8 @@ export function CountryInput({
       styles={{
         input: {
           height: 48,
+          // Below 16px, iOS Safari zooms the page in when the box gets focus.
+          fontSize: 16,
           borderRadius: 12,
           border: `1px solid ${isDark ? "#334155" : "#cbd5e1"}`,
           backgroundColor: isDark ? "rgba(15, 23, 42, 0.94)" : "#ffffff",
@@ -113,16 +122,9 @@ export function CountryInput({
       }}
       data={items}
       filter={(value, item) =>
-        item.value
-          .toLowerCase()
-          .normalize("NFD")
-          .replace(/\p{Diacritic}/gu, "")
-          .includes(value.toLowerCase().trim()) ||
+        foldForSearch(item.value).includes(foldForSearch(value)) ||
         item.id.toLowerCase().includes(value.toLowerCase().trim())
       }
-      onItemSubmit={(item) => {
-        setCurrentGuess(sanitizeCountryName(item.value));
-      }}
       value={countryValue}
       onChange={setCountryValue}
     />

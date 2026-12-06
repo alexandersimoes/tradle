@@ -11,7 +11,7 @@ import { Stats } from "./components/panels/Stats";
 import { useSettings } from "./hooks/useSettings";
 
 function App() {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   const [infoOpen, setInfoOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -37,7 +37,7 @@ function App() {
   return (
     <>
       <div className="absolute hidden md:block">
-        <img src="/en/tradle/images/top-ship.png" alt="logo" width="371" />
+        <img src="/en/tradle/images/top-ship.png" alt="" width="371" />
       </div>
       <ToastContainer
         hideProgressBar
@@ -80,6 +80,7 @@ function App() {
             <button
               className="mr-3 text-xl text-slate-700 transition-colors hover:text-slate-950 dark:text-slate-300 dark:hover:text-white"
               type="button"
+              aria-label={t("howToPlay")}
               onClick={() => setInfoOpen(true)}
             >
               <svg
@@ -100,13 +101,14 @@ function App() {
               <img
                 className="block m-auto"
                 src={headerLogoSrc}
-                alt="logo"
+                alt="Tradle"
                 width="120"
               />
             </h1>
             <button
               className="ml-3 text-xl text-slate-700 transition-colors hover:text-slate-950 dark:text-slate-300 dark:hover:text-white"
               type="button"
+              aria-label={t("stats.title")}
               onClick={() => setStatsOpen(true)}
             >
               <svg
@@ -150,7 +152,7 @@ function App() {
           </footer>
         </div>
         <div className="absolute bottom-0 right-0 z-0">
-          <img src="/en/tradle/images/bottom-ship.png" alt="logo" width="342" />
+          <img src="/en/tradle/images/bottom-ship.png" alt="" width="342" />
         </div>
       </div>
     </>

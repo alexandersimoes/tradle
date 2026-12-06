@@ -1,5 +1,6 @@
 import Modal from "react-modal";
 import React, { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { getStatsData } from "../../domain/stats";
 
 interface PanelProps {
@@ -10,6 +11,7 @@ interface PanelProps {
 }
 
 export function Panel({ title, isOpen, close, children }: PanelProps) {
+  const { t } = useTranslation();
   const [debug, setDebug] = useState(0);
   const isDark =
     typeof document !== "undefined" &&
@@ -23,6 +25,7 @@ export function Panel({ title, isOpen, close, children }: PanelProps) {
     <Modal
       isOpen={isOpen}
       onRequestClose={close}
+      contentLabel={title}
       className="flex h-full justify-center p-2 md:p-4"
       ariaHideApp={false}
       style={{
@@ -53,6 +56,7 @@ export function Panel({ title, isOpen, close, children }: PanelProps) {
           <button
             className="text-slate-500 transition-colors hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
             type="button"
+            aria-label={t("close")}
             onClick={close}
           >
             ✖️

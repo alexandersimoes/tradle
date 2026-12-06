@@ -1,4 +1,3 @@
-import { DateTime } from "luxon";
 import React, {
   useCallback,
   useEffect,
@@ -12,8 +11,10 @@ import {
   countryISOMapping,
   getFictionalCountryByName,
   getCountryByName,
+  sanitizeCountryName,
 } from "../domain/countries";
 import { getCompassDirection } from "../domain/geography";
+import { getDayString, getTodayString } from "../domain/day";
 import { useGuesses } from "../hooks/useGuesses";
 import { CountryInput } from "./CountryInput";
 import * as geolib from "geolib";
@@ -23,7 +24,6 @@ import { useTranslation } from "react-i18next";
 import { SettingsData } from "../hooks/useSettings";
 import { useMode } from "../hooks/useMode";
 import { useCountry } from "../hooks/useCountry";
-import axios from "axios";
 import useConsentFromSearchParams from "../hooks/useConsentSearchParam";
 import { useOECSession, type OECSession } from "../hooks/useOECSession";
 import type { Guess } from "../domain/guess";
@@ -37,28 +37,6 @@ import {
   getAprilFoolsHint,
 } from "../domain/aprilFools";
 
-function getDayString() {
-  // Parse query parameters from URL
-  const urlParams = new URLSearchParams(window.location.search);
-  const dateParam = urlParams.get("date");
-
-  // If date parameter exists, validate it
-  if (dateParam) {
-    // Try to parse the date using Luxon
-    const parsedDate = DateTime.fromISO(dateParam);
-
-    // Check if the date is valid and return it in the required format
-    if (parsedDate.isValid) {
-      return parsedDate.toFormat("yyyy-MM-dd");
-    }
-    // If invalid date parameter, we could show a toast notification here
-    console.warn("Invalid date parameter, using current date instead");
-  }
-
-  // Fall back to current date if no valid date parameter
-  return DateTime.now().toUTC().toFormat("yyyy-MM-dd");
-}
-
 const MAX_TRY_COUNT = 6;
 
 interface GameProps {
@@ -68,14 +46,14 @@ interface GameProps {
 
 export function Game({ settingsData, updateSettings }: GameProps) {
   const { t, i18n } = useTranslation();
-  const dayString = useMemo(getDayString, []);
+  const dayString = useMemo(() => getDayString(), []);
   const isAprilFools = dayString.endsWith("04-01");
 
   // Add a check to see if we're using a historical date
-  const isHistoricalPuzzle = useMemo(() => {
-    const currentDayString = DateTime.now().toUTC().toFormat("yyyy-MM-dd");
-    return dayString !== currentDayString;
-  }, [dayString]);
+  const isHistoricalPuzzle = useMemo(
+    () => dayString < getTodayString(),
+    [dayString]
+  );
 
   const countryInputRef = useRef<HTMLInputElement>(null);
 
@@ -83,15 +61,14 @@ export function Game({ settingsData, updateSettings }: GameProps) {
 
   const session: OECSession = useOECSession();
 
-  const countryData = useCountry(`${dayString}`);
-  let country = countryData[0];
+  const [countryFromList, countryStatus] = useCountry(`${dayString}`);
+  let country = countryFromList;
 
   if (isAprilFools) {
     country = APRIL_FOOLS_TARGET;
   }
 
   const [ipData, setIpData] = useState(null);
-  const [currentGuess, setCurrentGuess] = useState<string>("");
   const [countryValue, setCountryValue] = useState<string>("");
   const [guesses, addGuess] = useGuesses(dayString);
   const [hideImageMode, setHideImageMode] = useMode(
@@ -108,14 +85,21 @@ export function Game({ settingsData, updateSettings }: GameProps) {
   const gameEnded =
     guesses.length === MAX_TRY_COUNT ||
     guesses[guesses.length - 1]?.distance === 0;
+  const puzzleUnavailable = !isAprilFools && countryStatus === "unavailable";
   const latestGuess = guesses[guesses.length - 1];
   const aprilFoolsHint = isAprilFools ? getAprilFoolsHint(latestGuess) : null;
 
   // Get IP data at the very begining
   useEffect(() => {
     const getIpData = async () => {
-      const res = await axios.get("https://geolocation-db.com/json/");
-      setIpData(res.data);
+      try {
+        const res = await fetch("https://geolocation-db.com/json/");
+        if (res.ok) {
+          setIpData(await res.json());
+        }
+      } catch {
+        // Often blocked by privacy tools; the score is saved without it.
+      }
     };
     if (consent) {
       getIpData();
@@ -160,24 +144,33 @@ export function Game({ settingsData, updateSettings }: GameProps) {
     (e: React.FormEvent<HTMLFormElement>) => {
       e.preventDefault();
       if (!country) return;
+      // Go by what is in the box: a name typed in full counts, and a pick
+      // that was edited afterwards is not sent.
       const guessedCountry = isAprilFools
-        ? getFictionalCountryByName(currentGuess)
-        : getCountryByName(currentGuess);
+        ? getFictionalCountryByName(countryValue)
+        : getCountryByName(countryValue);
 
       if (guessedCountry == null) {
         toast.error(t("unknownCountry"));
         return;
       }
 
+      const name = sanitizeCountryName(guessedCountry.name);
+      // The list leaves out countries already tried; a name typed in full
+      // can still repeat one, and that should not cost a try.
+      if (guesses.some((guess) => guess.name === name)) {
+        toast.error(t("alreadyGuessed"));
+        return;
+      }
+
       const newGuess = {
-        name: currentGuess,
+        name,
         distance: geolib.getDistance(guessedCountry, country),
         direction: getCompassDirection(guessedCountry, country),
         country: guessedCountry,
       };
 
       const newGuesses: Guess[] = addGuess(newGuess);
-      setCurrentGuess("");
       setCountryValue("");
 
       const gameEnded =
@@ -189,7 +182,7 @@ export function Game({ settingsData, updateSettings }: GameProps) {
         saveScore(newGuesses, newWon);
       }
     },
-    [addGuess, country, currentGuess, t, isAprilFools, saveScore]
+    [addGuess, country, countryValue, guesses, t, isAprilFools, saveScore]
   );
 
   useEffect(() => {
@@ -227,7 +220,7 @@ export function Game({ settingsData, updateSettings }: GameProps) {
     const oecCode = country?.oecCode
       ? country?.oecCode?.toLowerCase()
       : country3LetterCode;
-    iframeSrc = `https://oec.world/en/visualize-legacy/embed/tree_map/hs92/export/${oecCode}/all/show/2023/?controls=false&title=false&click=false`;
+    iframeSrc = `https://oec.world/en/visualize-legacy/embed/tree_map/hs92/export/${oecCode}/all/show/2023?controls=false&title=false&click=false`;
     oecLink = `https://oec.world/en/profile/country/${country3LetterCode}`;
   }
 
@@ -346,13 +339,19 @@ export function Game({ settingsData, updateSettings }: GameProps) {
               </div>
             ) : null}
           </>
+        ) : puzzleUnavailable ? (
+          <p
+            className="rounded-xl border border-slate-300/90 bg-white/70 px-4 py-3 text-center text-slate-800 dark:border-slate-700 dark:bg-slate-900/70 dark:text-slate-100"
+            role="alert"
+          >
+            {t("puzzleUnavailable")}
+          </p>
         ) : (
           <form onSubmit={handleSubmit}>
             <div className="">
               <CountryInput
                 countryValue={countryValue}
                 setCountryValue={setCountryValue}
-                setCurrentGuess={setCurrentGuess}
                 theme={settingsData.theme}
                 isAprilFools={isAprilFools}
                 guesses={guesses}
