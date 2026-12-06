@@ -63,6 +63,18 @@ describe("Game", () => {
     );
   });
 
+  it("asks for the treemap at its own address, not one that redirects", async () => {
+    setToday("2026-06-01T12:00:00Z");
+    serveRows([{ date: "2026-06-01", country: "jp" }]);
+
+    renderGame();
+
+    const treemap = await screen.findByTitle("Country to guess");
+    expect(treemap.getAttribute("src")).toBe(
+      "https://oec.world/en/visualize-legacy/embed/tree_map/hs92/export/jpn/all/show/2023?controls=false&title=false&click=false"
+    );
+  });
+
   it("says so when the answer list cannot be loaded", async () => {
     jest.spyOn(console, "error").mockImplementation(() => undefined);
     mockedCsv.mockImplementation(() =>
