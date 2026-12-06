@@ -61,8 +61,13 @@ export function useOECSession() {
     // Step 2: Handle response
     const handleMessage = (event: MessageEvent) => {
       // Allow localhost, oec.world subdomain or the root domain
-      const url = new URL(event.origin);
-      const { hostname } = url;
+      let hostname = "";
+      try {
+        hostname = new URL(event.origin).hostname;
+      } catch {
+        // Messages from sandboxed frames and file pages have the origin
+        // "null", which is not a URL.
+      }
       const isLocalhost = false; // change to true to test in local
       const isOecWorld =
         hostname.endsWith(".oec.world") || hostname === "oec.world";
