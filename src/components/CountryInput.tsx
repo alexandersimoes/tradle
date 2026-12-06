@@ -11,7 +11,6 @@ import type { Guess } from "../domain/guess";
 interface CountryInputProps {
   setCountryValue: Dispatch<SetStateAction<string>>;
   countryValue: string;
-  setCurrentGuess: (guess: string) => void;
   theme: "light" | "dark";
   isAprilFools: boolean;
   placeholder?: string;
@@ -53,7 +52,6 @@ AutoCompleteItemAprilFools.displayName = "Autocomplete Item April Fools";
 export function CountryInput({
   countryValue,
   setCountryValue,
-  setCurrentGuess,
   theme,
   isAprilFools = false,
   placeholder = "Pick a location",
@@ -120,9 +118,6 @@ export function CountryInput({
           .includes(value.toLowerCase().trim()) ||
         item.id.toLowerCase().includes(value.toLowerCase().trim())
       }
-      onItemSubmit={(item) => {
-        setCurrentGuess(sanitizeCountryName(item.value));
-      }}
       value={countryValue}
       onChange={setCountryValue}
     />

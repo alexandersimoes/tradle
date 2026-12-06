@@ -12,6 +12,7 @@ import {
   countryISOMapping,
   getFictionalCountryByName,
   getCountryByName,
+  sanitizeCountryName,
 } from "../domain/countries";
 import { getCompassDirection } from "../domain/geography";
 import { useGuesses } from "../hooks/useGuesses";
@@ -91,7 +92,6 @@ export function Game({ settingsData, updateSettings }: GameProps) {
   }
 
   const [ipData, setIpData] = useState(null);
-  const [currentGuess, setCurrentGuess] = useState<string>("");
   const [countryValue, setCountryValue] = useState<string>("");
   const [guesses, addGuess] = useGuesses(dayString);
   const [hideImageMode, setHideImageMode] = useMode(
@@ -161,24 +161,33 @@ export function Game({ settingsData, updateSettings }: GameProps) {
     (e: React.FormEvent<HTMLFormElement>) => {
       e.preventDefault();
       if (!country) return;
+      // Go by what is in the box: a name typed in full counts, and a pick
+      // that was edited afterwards is not sent.
       const guessedCountry = isAprilFools
-        ? getFictionalCountryByName(currentGuess)
-        : getCountryByName(currentGuess);
+        ? getFictionalCountryByName(countryValue)
+        : getCountryByName(countryValue);
 
       if (guessedCountry == null) {
         toast.error(t("unknownCountry"));
         return;
       }
 
+      const name = sanitizeCountryName(guessedCountry.name);
+      // The list leaves out countries already tried; a name typed in full
+      // can still repeat one, and that should not cost a try.
+      if (guesses.some((guess) => guess.name === name)) {
+        toast.error(t("alreadyGuessed"));
+        return;
+      }
+
       const newGuess = {
-        name: currentGuess,
+        name,
         distance: geolib.getDistance(guessedCountry, country),
         direction: getCompassDirection(guessedCountry, country),
         country: guessedCountry,
       };
 
       const newGuesses: Guess[] = addGuess(newGuess);
-      setCurrentGuess("");
       setCountryValue("");
 
       const gameEnded =
@@ -190,7 +199,7 @@ export function Game({ settingsData, updateSettings }: GameProps) {
         saveScore(newGuesses, newWon);
       }
     },
-    [addGuess, country, currentGuess, t, isAprilFools, saveScore]
+    [addGuess, country, countryValue, guesses, t, isAprilFools, saveScore]
   );
 
   useEffect(() => {
@@ -360,7 +369,6 @@ export function Game({ settingsData, updateSettings }: GameProps) {
               <CountryInput
                 countryValue={countryValue}
                 setCountryValue={setCountryValue}
-                setCurrentGuess={setCurrentGuess}
                 theme={settingsData.theme}
                 isAprilFools={isAprilFools}
                 guesses={guesses}

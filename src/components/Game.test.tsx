@@ -1,5 +1,7 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { toast } from "react-toastify";
 import { Settings } from "luxon";
 import { csv } from "d3-fetch";
 import { Game } from "./Game";
@@ -75,5 +77,81 @@ describe("Game", () => {
     expect(
       screen.queryByRole("button", { name: /guess/i })
     ).not.toBeInTheDocument();
+  });
+
+  describe("guessing", () => {
+    const today = "2026-06-01";
+
+    function savedGuesses(): string[] {
+      const all = JSON.parse(localStorage.getItem("guesses") ?? "{}");
+      return (all[today] ?? []).map((guess: { name: string }) => guess.name);
+    }
+
+    async function startGame() {
+      setToday(`${today}T12:00:00Z`);
+      serveRows([{ date: today, country: "jp" }]);
+      jest.spyOn(toast, "error");
+      renderGame();
+      await screen.findByTitle("Country to guess");
+      return screen.getByPlaceholderText("Pick a location");
+    }
+
+    const guessButton = () => screen.getByRole("button", { name: /guess/i });
+
+    it("takes a country name typed in full", async () => {
+      const input = await startGame();
+
+      userEvent.type(input, "France");
+      userEvent.click(guessButton());
+
+      await waitFor(() => expect(savedGuesses()).toEqual(["france"]));
+      expect(toast.error).not.toHaveBeenCalled();
+    });
+
+    it("takes a country picked from the list with Enter", async () => {
+      const input = await startGame();
+
+      userEvent.type(input, "Fra{enter}");
+      expect(input).toHaveValue("France");
+      userEvent.click(guessButton());
+
+      await waitFor(() => expect(savedGuesses()).toEqual(["france"]));
+    });
+
+    it("sends what is in the box after a pick is edited", async () => {
+      const input = await startGame();
+
+      userEvent.type(input, "Fra{enter}");
+      userEvent.clear(input);
+      userEvent.type(input, "Spain");
+      userEvent.click(guessButton());
+
+      await waitFor(() => expect(savedGuesses()).toEqual(["spain"]));
+    });
+
+    it("does not spend a try on a country already guessed", async () => {
+      const input = await startGame();
+
+      userEvent.type(input, "France");
+      userEvent.click(guessButton());
+      await waitFor(() => expect(savedGuesses()).toEqual(["france"]));
+      userEvent.type(input, "france");
+      userEvent.click(guessButton());
+
+      expect(toast.error).toHaveBeenCalledWith(
+        "You already guessed that country!"
+      );
+      expect(savedGuesses()).toEqual(["france"]);
+    });
+
+    it("still turns down text that is not a country", async () => {
+      const input = await startGame();
+
+      userEvent.type(input, "Fra");
+      userEvent.click(guessButton());
+
+      expect(toast.error).toHaveBeenCalledWith("Unknown country!");
+      expect(savedGuesses()).toEqual([]);
+    });
   });
 });
