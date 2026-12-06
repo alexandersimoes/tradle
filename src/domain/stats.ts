@@ -1,5 +1,15 @@
 import { DateTime } from "luxon";
-import { loadAllGuesses } from "./guess";
+import { getDayString, getTodayString } from "./day";
+import { Guess, loadAllGuesses } from "./guess";
+
+const MAX_TRY_COUNT = 6;
+
+function isFinished(guesses: Guess[]): boolean {
+  return (
+    guesses.length >= MAX_TRY_COUNT ||
+    guesses.some((guess) => guess.distance === 0)
+  );
+}
 
 export interface StatsData {
   currentStreak: number;
@@ -10,10 +20,23 @@ export interface StatsData {
   averageBestDistance: number;
 }
 
-export function getStatsData(): StatsData {
+export function getStatsData(
+  playingDay = getDayString(),
+  today = getTodayString()
+): StatsData {
   const allGuesses = loadAllGuesses();
 
-  const allGuessesEntries = Object.entries(allGuesses);
+  // Today's game, or the ?date= puzzle open now, may still be going, so it
+  // is not a loss yet. An unfinished game from any other day was given up
+  // and still counts as one. Storage keeps days in the order they were first
+  // played, and a puzzle opened with ?date= is added at the end, so sort by
+  // date before counting streaks.
+  const allGuessesEntries = Object.entries(allGuesses)
+    .filter(
+      ([day, guesses]) =>
+        isFinished(guesses) || (day !== today && day !== playingDay)
+    )
+    .sort(([a], [b]) => a.localeCompare(b));
   const played = allGuessesEntries.length;
 
   const guessDistribution = {
