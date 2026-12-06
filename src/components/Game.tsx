@@ -1,4 +1,3 @@
-import { DateTime } from "luxon";
 import React, {
   useCallback,
   useEffect,
@@ -15,6 +14,7 @@ import {
   sanitizeCountryName,
 } from "../domain/countries";
 import { getCompassDirection } from "../domain/geography";
+import { getDayString, getTodayString } from "../domain/day";
 import { useGuesses } from "../hooks/useGuesses";
 import { CountryInput } from "./CountryInput";
 import * as geolib from "geolib";
@@ -38,28 +38,6 @@ import {
   getAprilFoolsHint,
 } from "../domain/aprilFools";
 
-function getDayString() {
-  // Parse query parameters from URL
-  const urlParams = new URLSearchParams(window.location.search);
-  const dateParam = urlParams.get("date");
-
-  // If date parameter exists, validate it
-  if (dateParam) {
-    // Try to parse the date using Luxon
-    const parsedDate = DateTime.fromISO(dateParam);
-
-    // Check if the date is valid and return it in the required format
-    if (parsedDate.isValid) {
-      return parsedDate.toFormat("yyyy-MM-dd");
-    }
-    // If invalid date parameter, we could show a toast notification here
-    console.warn("Invalid date parameter, using current date instead");
-  }
-
-  // Fall back to current date if no valid date parameter
-  return DateTime.now().toUTC().toFormat("yyyy-MM-dd");
-}
-
 const MAX_TRY_COUNT = 6;
 
 interface GameProps {
@@ -69,14 +47,14 @@ interface GameProps {
 
 export function Game({ settingsData, updateSettings }: GameProps) {
   const { t, i18n } = useTranslation();
-  const dayString = useMemo(getDayString, []);
+  const dayString = useMemo(() => getDayString(), []);
   const isAprilFools = dayString.endsWith("04-01");
 
   // Add a check to see if we're using a historical date
-  const isHistoricalPuzzle = useMemo(() => {
-    const currentDayString = DateTime.now().toUTC().toFormat("yyyy-MM-dd");
-    return dayString !== currentDayString;
-  }, [dayString]);
+  const isHistoricalPuzzle = useMemo(
+    () => dayString < getTodayString(),
+    [dayString]
+  );
 
   const countryInputRef = useRef<HTMLInputElement>(null);
 

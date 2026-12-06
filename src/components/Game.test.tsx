@@ -79,6 +79,21 @@ describe("Game", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("opens an upcoming day without calling it a historical puzzle", async () => {
+    setToday("2026-06-01T12:00:00Z");
+    serveRows([
+      { date: "2026-06-01", country: "jp" },
+      { date: "2026-06-05", country: "fr" },
+    ]);
+    window.history.replaceState({}, "", "/?consent=false&date=2026-06-05");
+
+    renderGame();
+
+    const treemap = await screen.findByTitle("Country to guess");
+    expect(treemap.getAttribute("src")).toContain("/export/fra/");
+    expect(screen.queryByText(/historical puzzle/i)).not.toBeInTheDocument();
+  });
+
   describe("guessing", () => {
     const today = "2026-06-01";
 
