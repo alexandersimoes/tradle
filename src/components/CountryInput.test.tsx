@@ -17,6 +17,12 @@ function Harness() {
 }
 
 describe("CountryInput", () => {
+  it("uses 16px text, so iPhones do not zoom in when it gets focus", () => {
+    render(<Harness />);
+    const input = screen.getByPlaceholderText("Pick a location");
+    expect(getComputedStyle(input).fontSize).toBe("16px");
+  });
+
   it.each([
     ["Côte", "Côte d'Ivoire"],
     ["cote", "Côte d'Ivoire"],

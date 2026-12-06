@@ -90,6 +90,8 @@ export function CountryInput({
       styles={{
         input: {
           height: 48,
+          // Below 16px, iOS Safari zooms the page in when the box gets focus.
+          fontSize: 16,
           borderRadius: 12,
           border: `1px solid ${isDark ? "#334155" : "#cbd5e1"}`,
           backgroundColor: isDark ? "rgba(15, 23, 42, 0.94)" : "#ffffff",

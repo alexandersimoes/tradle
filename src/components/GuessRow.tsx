@@ -7,6 +7,7 @@ import {
 import { constructOecLink, Guess } from "../domain/guess";
 import React, { useCallback, useEffect, useState } from "react";
 import CountUp from "react-countup";
+import { useTranslation } from "react-i18next";
 import { SettingsData } from "../hooks/useSettings";
 import { getCountryPrettyName } from "../domain/countries";
 
@@ -50,6 +51,7 @@ export function GuessRow({
   countryInputRef,
   isAprilFools = false,
 }: GuessRowProps) {
+  const { t } = useTranslation();
   const { distanceUnit, theme } = settingsData;
   const proximity = guess != null ? computeProximityPercent(guess.distance) : 0;
   const squares = generateSquareCharacters(proximity, theme);
@@ -179,6 +181,9 @@ export function GuessRow({
                     href={constructOecLink(guess?.country)}
                     target="_blank"
                     rel="noopener noreferrer"
+                    aria-label={t("viewOnOec", {
+                      country: guess?.country?.name,
+                    })}
                   >
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
