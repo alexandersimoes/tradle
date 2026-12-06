@@ -1,26 +1,16 @@
 import { csv } from "d3-fetch";
 import { useEffect, useMemo, useState } from "react";
 import { countriesWithImage, Country } from "../domain/countries";
-
-interface DateCountry {
-  country: string;
-  date: string;
-}
+import { DailyRow, pickCountryCode } from "../domain/dailyCountry";
 
 export function useCountry(dayString: string): [Country | undefined] {
   const [forcedCountryCode, setForcedCountryCode] = useState("");
 
   useEffect(() => {
-    csv("/en/tradle/data.new.csv", (d) => {
-      return { country: d.country, date: d.date };
+    csv("/en/tradle/data.new.csv", (d): DailyRow => {
+      return { country: d.country ?? "", date: d.date ?? "" };
     }).then((data) => {
-      setForcedCountryCode(
-        data.length
-          ? (
-              data.find((el) => el.date === dayString) as DateCountry
-            )?.country.toUpperCase() || ""
-          : ""
-      );
+      setForcedCountryCode(pickCountryCode(data, dayString) ?? "");
     });
   }, [dayString]);
 
