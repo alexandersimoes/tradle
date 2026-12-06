@@ -11,6 +11,8 @@ const resources = {
       showOnGoogleMaps: "View on the OEC",
       welldone: "Well done!",
       unknownCountry: "Unknown country!",
+      puzzleUnavailable:
+        "This puzzle could not be loaded. Please try again later.",
       copy: "Copied results to clipboard",
       showCountry: "🗺️ Show map!",
       cancelRotation: "🌀 Cancel rotation",
@@ -43,6 +45,8 @@ const resources = {
       showOnGoogleMaps: "👀 sur OEC",
       welldone: "Bien joué !",
       unknownCountry: "Pays inconnu !",
+      puzzleUnavailable:
+        "Ce puzzle n'a pas pu être chargé. Réessayez plus tard.",
       copy: "Résultat copié !",
       showCountry: "🗺️ Afficher la carte !",
       cancelRotation: "🌀 Annule la rotation",
