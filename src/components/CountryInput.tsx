@@ -17,6 +17,15 @@ interface CountryInputProps {
   guesses: Guess[];
 }
 
+// Lower case without accents, so "Côte" and "cote" find the same country.
+function foldForSearch(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .trim();
+}
+
 interface ItemProps {
   value: string;
   id: string;
@@ -111,11 +120,7 @@ export function CountryInput({
       }}
       data={items}
       filter={(value, item) =>
-        item.value
-          .toLowerCase()
-          .normalize("NFD")
-          .replace(/\p{Diacritic}/gu, "")
-          .includes(value.toLowerCase().trim()) ||
+        foldForSearch(item.value).includes(foldForSearch(value)) ||
         item.id.toLowerCase().includes(value.toLowerCase().trim())
       }
       value={countryValue}
