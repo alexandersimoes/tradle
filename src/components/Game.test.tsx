@@ -60,4 +60,20 @@ describe("Game", () => {
       /\/tree_map\/hs92\/export\/[a-z]{3}\//
     );
   });
+
+  it("says so when the answer list cannot be loaded", async () => {
+    jest.spyOn(console, "error").mockImplementation(() => undefined);
+    mockedCsv.mockImplementation(() =>
+      Promise.reject(new Error("404 Not Found"))
+    );
+
+    renderGame();
+
+    expect(
+      await screen.findByText(/this puzzle could not be loaded/i)
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /guess/i })
+    ).not.toBeInTheDocument();
+  });
 });

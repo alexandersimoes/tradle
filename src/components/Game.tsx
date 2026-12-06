@@ -83,8 +83,8 @@ export function Game({ settingsData, updateSettings }: GameProps) {
 
   const session: OECSession = useOECSession();
 
-  const countryData = useCountry(`${dayString}`);
-  let country = countryData[0];
+  const [countryFromList, countryStatus] = useCountry(`${dayString}`);
+  let country = countryFromList;
 
   if (isAprilFools) {
     country = APRIL_FOOLS_TARGET;
@@ -108,6 +108,7 @@ export function Game({ settingsData, updateSettings }: GameProps) {
   const gameEnded =
     guesses.length === MAX_TRY_COUNT ||
     guesses[guesses.length - 1]?.distance === 0;
+  const puzzleUnavailable = !isAprilFools && countryStatus === "unavailable";
   const latestGuess = guesses[guesses.length - 1];
   const aprilFoolsHint = isAprilFools ? getAprilFoolsHint(latestGuess) : null;
 
@@ -346,6 +347,13 @@ export function Game({ settingsData, updateSettings }: GameProps) {
               </div>
             ) : null}
           </>
+        ) : puzzleUnavailable ? (
+          <p
+            className="rounded-xl border border-slate-300/90 bg-white/70 px-4 py-3 text-center text-slate-800 dark:border-slate-700 dark:bg-slate-900/70 dark:text-slate-100"
+            role="alert"
+          >
+            {t("puzzleUnavailable")}
+          </p>
         ) : (
           <form onSubmit={handleSubmit}>
             <div className="">
